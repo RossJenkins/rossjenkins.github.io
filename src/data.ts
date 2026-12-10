@@ -129,7 +129,7 @@ export const now: NowPlayer[] = [
     icon: '🎮',
     meterLabel: 'progress',
     items: [
-      { title: 'GTA VI', subtitle: 'Rockstar North', meter: { value: 0.7, right: '70%' } },
+      { title: 'GTA VI', cover: 'gta-vi', subtitle: 'Rockstar North', meter: { value: 0.7, right: '70%' } },
       { title: 'Spider-Man: Remastered', cover: 'spider-man-remastered', subtitle: 'Insomniac Games', meter: { value: 0.6, right: '60%' } },
       { title: 'Hades', cover: 'hades', subtitle: 'Supergiant Games', meter: { value: 0.8, right: '80%' } },
     ],

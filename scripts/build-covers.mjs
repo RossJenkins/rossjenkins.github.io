@@ -19,7 +19,11 @@ const LEVELS = 5
 
 // `position` picks which part of a non-square image survives the square crop
 // (sharp's gravity names: 'centre', 'left', 'right', 'top', 'bottom', ...).
+// `extract` crops to an exact region first ({ left, top, width, height } in source pixels),
+// e.g. to trim empty margins so the subject fills more of the grid.
 const covers = {
+  // The Jason and Lucia key art, not the box art: the box art's panel collage turns to noise at 24x24.
+  'gta-vi': { file: 'gta-vi.jpg' },
   'spider-man-remastered': { file: 'spider-man-remastered.jpg', position: 'right' },
   hades: { file: 'hades.jpg', position: 'right' },
   mimesis: { file: 'mimesis.jpg' },
@@ -27,8 +31,10 @@ const covers = {
   'comes-and-goes': { file: 'comes-and-goes.jpg' },
 }
 
-async function grid({ file, position = 'centre' }) {
-  const px = await sharp(new URL(`../covers/${file}`, import.meta.url).pathname)
+async function grid({ file, position = 'centre', extract }) {
+  const img = sharp(new URL(`../covers/${file}`, import.meta.url).pathname)
+  if (extract) img.extract(extract)
+  const px = await img
     .resize(GRID, GRID, { fit: 'cover', position })
     .removeAlpha()
     .raw()
