@@ -1,7 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { reducedMotion } from './motion'
 
 /**
  * Returns a callback ref and whether the element has scrolled into view. Fires once, then stops

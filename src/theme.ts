@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { reducedMotion } from './motion'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -27,8 +28,7 @@ function apply(theme: Theme) {
  * is unsupported or the user prefers reduced motion.
  */
 function transition(update: () => void, origin?: HTMLElement) {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!origin || reduce || typeof document.startViewTransition !== 'function') {
+  if (!origin || reducedMotion() || typeof document.startViewTransition !== 'function') {
     update()
     return
   }

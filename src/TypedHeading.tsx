@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { reducedMotion } from './motion'
 
 const START_DELAY = 450
 const CHAR_DELAY = 85
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function Cursor({ hidden }: { hidden: boolean }) {
   return (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { COVER_LEVELS, covers } from './covers'
 import { now, type NowItem, type NowPlayer } from './data'
 import PixelArt, { toCells } from './PixelArt'
+import { reducedMotion } from './motion'
 
 // The bar is shorter in a narrow carousel so the times/labels either side stay on one line.
 // Breakpoints here are container queries (@md, @xl) on the carousel's own width, not the
@@ -10,9 +11,6 @@ const BAR_CELLS = 16
 const BAR_CELLS_SM = 10
 // Items without a real cover (see scripts/build-covers.mjs) get a generated pattern this size.
 const PATTERN_CELLS = 8
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
