@@ -22,9 +22,12 @@ export const profile = {
     'I\'m an engineer with 7+ years of product and design system experience who loves to work end to end. I can collaborate to shape a UX, build it, ship it and iterate. I care about visual craft, accessibility, and building components that help my teammates ship consistent, polished interfaces.',
 };
 
-// Add paragraphs (hobbies, interests) here later.
 export const about = [
-  'I\'m a design system engineer based in Belfast. There\'s more to come here about what I get up to outside of work.',
+  'Here\'s a little more about what I like to get up to outside of work!',
+  'I played rugby from I was a kid right up until the end of last season, I\'m an Ulsterman and I make sure to get to the Six Nations every year. CrossFit has since stepped in to fill a gap, making sure I still get some training in.',
+  'I\'m big on coffee. Filter is my go-to, but I\'ve got an espresso setup at home too of course - latte art is very much a work in progress. I love drinking locally roasted coffee, as well as seeking out great specialty roasters from around Europe.',
+  'Food is probably my biggest passion. I love to cook, and I\'m always on the hunt for new restaurants, both at home and away. When I travel, I\'ll plan my whole itinerary around what I want to eat, and I\'m always happy to share recommendations. Recent trips include honeymooning through Italy, skiing in Avoriaz and exploring Japan, and next up is San Sebastián in May.',
+  'When I\'m winding down, you\'ll probably find me playing GTA at the moment, along with everyone else.',
 ];
 
 export const experience = [
