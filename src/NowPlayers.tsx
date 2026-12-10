@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { COVER_LEVELS, covers } from './covers'
 import { now, type NowItem, type NowPlayer } from './data'
+import PixelArt, { toCells } from './PixelArt'
 
 // The bar is shorter in a narrow carousel so the times/labels either side stay on one line.
 // Breakpoints here are container queries (@md, @xl) on the carousel's own width, not the
@@ -31,55 +32,14 @@ function pattern(seed: string) {
   return cells
 }
 
-// How each shade is painted, from 0 (background shows through) to 4 (strongest). The top step
-// switches from accent to ink, which gives the art a real highlight in dark mode and a real
-// shadow in light mode.
-const SHADE_PAINT = [
-  { fill: 'var(--accent)', opacity: 0 },
-  { fill: 'var(--accent)', opacity: 0.35 },
-  { fill: 'var(--accent)', opacity: 0.7 },
-  { fill: 'var(--accent)', opacity: 1 },
-  { fill: 'var(--ink)', opacity: 1 },
-]
-
-/**
- * A square of shaded "pixels", one SVG path per shade level so it stays a handful of DOM nodes
- * however fine the grid. Covers store brightness: dark mode paints bright pixels strongest, and
- * light mode flips that, so the art reads the same way round on either background.
- */
+/** An item's cover art, or a generated pattern when it has none. */
 function Cover({ item }: { item: NowItem }) {
   const real = item.cover ? covers[item.cover] : undefined
-  const cells = real ? Array.from(real, Number) : pattern(item.title)
-  const size = Math.round(Math.sqrt(cells.length))
-  const top = COVER_LEVELS - 1
-
-  const paths = Array.from({ length: COVER_LEVELS }, () => '')
-  cells.forEach((level, i) => {
-    paths[level] += `M${i % size} ${Math.floor(i / size)}h1v1h-1z`
-  })
-
   return (
-    <svg
-      aria-hidden="true"
-      viewBox={`0 0 ${size} ${size}`}
-      shapeRendering="crispEdges"
+    <PixelArt
+      cells={real ? toCells(real) : pattern(item.title)}
       className="size-20 shrink-0 border border-line p-[3px]"
-    >
-      {paths.map((d, level) => {
-        if (!d) return null
-        const dark = SHADE_PAINT[level]
-        const light = SHADE_PAINT[top - level]
-        const vars = { '--df': dark.fill, '--do': dark.opacity, '--lf': light.fill, '--lo': light.opacity }
-        return (
-          <path
-            key={level}
-            d={d}
-            style={vars as CSSProperties}
-            className="fill-(--lf) [fill-opacity:var(--lo)] dark:fill-(--df) dark:[fill-opacity:var(--do)]"
-          />
-        )
-      })}
-    </svg>
+    />
   )
 }
 
@@ -205,20 +165,32 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
   const step = (d: number) => go(d, true)
 
   // Paused while the visitor drags the playhead, so it doesn't creep away from under them.
-  const scrubbing = useRef(false)
+  // State rather than a ref: letting go has to re-render, so a drag released at the very end
+  // moves to the next track straight away instead of waiting for the next tick.
+  const [scrubbing, setScrubbing] = useState(false)
+  // Whether the playhead last moved because the visitor seeked (rather than ticked), so reaching
+  // the end that way counts as their action and gets announced, like a skip.
+  const seeked = useRef(false)
 
   useEffect(() => {
-    if (!length) return
+    if (!length || scrubbing) return
     const t = setInterval(() => {
-      if (!scrubbing.current) setElapsed((e) => e + 1)
+      seeked.current = false
+      setElapsed((e) => e + 1)
     }, 1000)
     return () => clearInterval(t)
-  }, [i, length])
+  }, [i, length, scrubbing])
 
-  // When the track ends, move on to the next one (looping round), like a playlist.
+  // When the track ends, whether it played out or was scrubbed to the end, move on to the
+  // next one (looping round), like a playlist.
   useEffect(() => {
-    if (length && elapsed >= length && !scrubbing.current) go(1, false)
+    if (length && elapsed >= length && !scrubbing) go(1, seeked.current)
   })
+
+  const seek = (value: number) => {
+    seeked.current = true
+    setElapsed(value)
+  }
 
   const meter = length
     ? { value: Math.min(elapsed, length) / length, left: toTime(Math.min(elapsed, length)), right: item.duration }
@@ -271,10 +243,8 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
                       value: Math.min(elapsed, length),
                       label: `${item.title} playback position`,
                       valueText: `${toTime(Math.min(elapsed, length))} of ${item.duration}`,
-                      onChange: setElapsed,
-                      onScrub: (on) => {
-                        scrubbing.current = on
-                      },
+                      onChange: seek,
+                      onScrub: setScrubbing,
                     }
                   : undefined
               }

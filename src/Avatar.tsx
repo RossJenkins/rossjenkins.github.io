@@ -1,8 +1,20 @@
+import { covers } from './covers'
 import { profile } from './data'
+import PixelArt, { toCells } from './PixelArt'
 
 const frame = 'aspect-square w-28 rounded-2xl sm:w-36 md:w-full'
 
 export default function Avatar() {
+  const art = profile.avatarArt ? covers[profile.avatarArt] : undefined
+  if (art) {
+    return (
+      // Same pixel-art treatment as the "now" covers, in the theme's own colours.
+      <div role="img" aria-label={profile.name} className={`${frame} overflow-hidden border border-line bg-paper`}>
+        <PixelArt cells={toCells(art)} className="size-full" />
+      </div>
+    )
+  }
+
   if (profile.avatar) {
     return (
       <img

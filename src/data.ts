@@ -17,6 +17,9 @@ export const profile = {
   greeting: 'Hi, I\'m Ross 👋',
   // Filename of a square photo in /public. Set to '' to show the placeholder instead.
   avatar: 'me.jpg',
+  // Slug of a pixel-art version in src/covers.ts (generated from the photo by
+  // scripts/build-covers.mjs). Set to '' to show the photo itself.
+  avatarArt: 'me',
   role: 'Design system engineer, based in Belfast',
   summary:
     'I\'m an engineer with 7+ years of product and design system experience who loves to work end to end. I can collaborate to shape a UX, build it, ship it and iterate. I care about visual craft, accessibility, and building components that help my teammates ship consistent, polished interfaces.',

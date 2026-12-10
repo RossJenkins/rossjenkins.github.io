@@ -21,6 +21,7 @@ The playing / listening / drinking players in About me show each item's cover as
 - Source images live in `covers/`, which is **gitignored** so copyrighted artwork isn't published in this public repo. On a fresh clone the folder is empty, and you only need it again to regenerate or add covers.
 - `scripts/build-covers.mjs` (`npm run covers`) crops each image square, shrinks it, converts it to brightness and rounds it to 5 shades. It rewrites every entry in `src/covers.ts`, so every image in its list must be present in `covers/` before you run it.
 - Items without a `cover` (currently the coffee) fall back to a generated pattern.
+- The hero avatar uses the same script: the `me` entry turns `public/me.jpg` into a much finer 128×128 grid (`grid: 128`, read from the repo via `src` rather than `covers/`). `profile.avatarArt` in `src/data.ts` picks it; set it to `''` to show the photo instead. If you change the photo, run `npm run covers` again.
 
 To add or change a cover:
 
