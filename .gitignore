@@ -1,2 +1,5 @@
 node_modules
 dist
+# Source cover images for scripts/build-covers.mjs. Not published: only the
+# generated pixel grids in src/covers.ts are committed.
+covers/

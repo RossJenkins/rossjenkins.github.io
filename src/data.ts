@@ -105,6 +105,8 @@ export type NowItem = {
   title: string
   subtitle: string
   detail?: string
+  /** Slug of a pixelated cover in src/covers.ts (see scripts/build-covers.mjs). Omit for a generated pattern. */
+  cover?: string
   /** Omit to hide the meter for that item. */
   meter?: { value: number; left?: string; right?: string }
 }
@@ -126,8 +128,8 @@ export const now: NowPlayer[] = [
     meterLabel: 'progress',
     items: [
       { title: 'GTA VI', subtitle: 'Rockstar North', meter: { value: 0.7, right: '70%' } },
-      { title: 'Spider-Man: Remastered', subtitle: 'Insomniac Games', meter: { value: 0.6, right: '60%' } },
-      { title: 'Hades', subtitle: 'Supergiant Games', meter: { value: 0.8, right: '80%' } },
+      { title: 'Spider-Man: Remastered', cover: 'spider-man-remastered', subtitle: 'Insomniac Games', meter: { value: 0.6, right: '60%' } },
+      { title: 'Hades', cover: 'hades', subtitle: 'Supergiant Games', meter: { value: 0.8, right: '80%' } },
     ],
   },
   {
@@ -137,9 +139,9 @@ export const now: NowPlayer[] = [
     meterLabel: '',
     items: [
       // No times either side: the bar is just a playhead, not a real track position.
-      { title: 'Mimesis', subtitle: 'Fontaines D.C.', detail: 'Dopamine Chamber · 2026', meter: { value: 0.35 } },
-      { title: 'Acquiesce', subtitle: 'Oasis', detail: "(What's the Story) Morning Glory? · 1995", meter: { value: 0.6 } },
-      { title: 'Comes and Goes', subtitle: 'KETTAMA', detail: 'Comes and Goes · 2026', meter: { value: 0.2 } },
+      { title: 'Mimesis', cover: 'mimesis', subtitle: 'Fontaines D.C.', detail: 'Dopamine Chamber · 2026', meter: { value: 0.35 } },
+      { title: 'Acquiesce', cover: 'acquiesce', subtitle: 'Oasis', detail: "(What's the Story) Morning Glory? · 1995", meter: { value: 0.6 } },
+      { title: 'Comes and Goes', cover: 'comes-and-goes', subtitle: 'KETTAMA', detail: 'Comes and Goes · 2026', meter: { value: 0.2 } },
     ],
   },
   {

@@ -1,46 +1,83 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { COVER_LEVELS, covers } from './covers'
 import { now, type NowItem, type NowPlayer } from './data'
 
 // The bar is shorter on phones so the times/labels either side stay on one line.
 const BAR_CELLS = 16
 const BAR_CELLS_SM = 10
-// Cover art is a square grid of shaded "pixels" (like ░▒▓█ block characters, but drawn as
-// cells so the art always fills its square box exactly, whatever the font).
-const COVER_CELLS = 8
-const SHADES = [0, 0.25, 0.5, 0.75, 1]
+// Items without a real cover (see scripts/build-covers.mjs) get a generated pattern this size.
+const PATTERN_CELLS = 8
 
 const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** Deterministic "album art": one shade level per cell, so each item gets its own pattern. */
-function coverArt(seed: string) {
+/** Deterministic placeholder art: a noisy diagonal gradient, so each item gets its own pattern. */
+function pattern(seed: string) {
   let h = 2166136261
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
   const cells: number[] = []
-  for (let y = 0; y < COVER_CELLS; y++) {
-    for (let x = 0; x < COVER_CELLS; x++) {
+  for (let y = 0; y < PATTERN_CELLS; y++) {
+    for (let x = 0; x < PATTERN_CELLS; x++) {
       h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0
-      // A diagonal gradient with a little noise on top reads as "artwork" rather than static.
-      const base = ((x + y) / (2 * (COVER_CELLS - 1))) * (SHADES.length - 1)
+      const base = ((x + y) / (2 * (PATTERN_CELLS - 1))) * (COVER_LEVELS - 1)
       const shade = Math.round(base + ((h % 3) - 1) * 0.8)
-      cells.push(SHADES[Math.min(SHADES.length - 1, Math.max(0, shade))])
+      cells.push(Math.min(COVER_LEVELS - 1, Math.max(0, shade)))
     }
   }
   return cells
 }
 
-function Cover({ seed }: { seed: string }) {
+// How each shade is painted, from 0 (background shows through) to 4 (strongest). The top step
+// switches from accent to ink, which gives the art a real highlight in dark mode and a real
+// shadow in light mode.
+const SHADE_PAINT = [
+  { fill: 'var(--accent)', opacity: 0 },
+  { fill: 'var(--accent)', opacity: 0.35 },
+  { fill: 'var(--accent)', opacity: 0.7 },
+  { fill: 'var(--accent)', opacity: 1 },
+  { fill: 'var(--ink)', opacity: 1 },
+]
+
+/**
+ * A square of shaded "pixels", one SVG path per shade level so it stays a handful of DOM nodes
+ * however fine the grid. Covers store brightness: dark mode paints bright pixels strongest, and
+ * light mode flips that, so the art reads the same way round on either background.
+ */
+function Cover({ item }: { item: NowItem }) {
+  const real = item.cover ? covers[item.cover] : undefined
+  const cells = real ? Array.from(real, Number) : pattern(item.title)
+  const size = Math.round(Math.sqrt(cells.length))
+  const top = COVER_LEVELS - 1
+
+  const paths = Array.from({ length: COVER_LEVELS }, () => '')
+  cells.forEach((level, i) => {
+    paths[level] += `M${i % size} ${Math.floor(i / size)}h1v1h-1z`
+  })
+
   return (
-    <div
+    <svg
       aria-hidden="true"
-      className="grid size-20 shrink-0 grid-cols-8 grid-rows-8 border border-line p-1"
+      viewBox={`0 0 ${size} ${size}`}
+      shapeRendering="crispEdges"
+      className="size-20 shrink-0 border border-line p-[3px]"
     >
-      {coverArt(seed).map((o, i) => (
-        <span key={i} className="bg-accent" style={{ opacity: o }} />
-      ))}
-    </div>
+      {paths.map((d, level) => {
+        if (!d) return null
+        const dark = SHADE_PAINT[level]
+        const light = SHADE_PAINT[top - level]
+        const vars = { '--df': dark.fill, '--do': dark.opacity, '--lf': light.fill, '--lo': light.opacity }
+        return (
+          <path
+            key={level}
+            d={d}
+            style={vars as CSSProperties}
+            className="fill-(--lf) [fill-opacity:var(--lo)] dark:fill-(--df) dark:[fill-opacity:var(--do)]"
+          />
+        )
+      })}
+    </svg>
   )
 }
 
@@ -128,7 +165,7 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
             stays mounted around it so screen readers announce the new item. */}
         <div aria-live="polite">
         <div key={i} className="flex gap-4 motion-safe:animate-wipe sm:gap-5">
-          <Cover seed={item.title} />
+          <Cover item={item} />
           <div className="min-w-0">
             <p className="line-clamp-2 font-semibold leading-6 text-ink">{item.title}</p>
             <p className="truncate text-muted">{item.subtitle}</p>
