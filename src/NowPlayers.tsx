@@ -1,0 +1,275 @@
+import { useEffect, useRef, useState } from 'react'
+import { now, type NowItem, type NowPlayer } from './data'
+
+// The bar is shorter on phones so the times/labels either side stay on one line.
+const BAR_CELLS = 16
+const BAR_CELLS_SM = 10
+// Cover art is a square grid of shaded "pixels" (like ░▒▓█ block characters, but drawn as
+// cells so the art always fills its square box exactly, whatever the font).
+const COVER_CELLS = 8
+const SHADES = [0, 0.25, 0.5, 0.75, 1]
+
+const reducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Deterministic "album art": one shade level per cell, so each item gets its own pattern. */
+function coverArt(seed: string) {
+  let h = 2166136261
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  const cells: number[] = []
+  for (let y = 0; y < COVER_CELLS; y++) {
+    for (let x = 0; x < COVER_CELLS; x++) {
+      h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0
+      // A diagonal gradient with a little noise on top reads as "artwork" rather than static.
+      const base = ((x + y) / (2 * (COVER_CELLS - 1))) * (SHADES.length - 1)
+      const shade = Math.round(base + ((h % 3) - 1) * 0.8)
+      cells.push(SHADES[Math.min(SHADES.length - 1, Math.max(0, shade))])
+    }
+  }
+  return cells
+}
+
+function Cover({ seed }: { seed: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid size-20 shrink-0 grid-cols-8 grid-rows-8 border border-line p-1"
+    >
+      {coverArt(seed).map((o, i) => (
+        <span key={i} className="bg-accent" style={{ opacity: o }} />
+      ))}
+    </div>
+  )
+}
+
+function Bar({ cells, value, className }: { cells: number; value: number; className: string }) {
+  const filled = Math.round(Math.min(1, Math.max(0, value)) * cells)
+  return (
+    <span aria-hidden="true" className={className}>
+      <span className="text-muted">[</span>
+      <span className="text-accent">{'█'.repeat(filled)}</span>
+      <span className="text-line">{'░'.repeat(cells - filled)}</span>
+      <span className="text-muted">]</span>
+    </span>
+  )
+}
+
+function Meter({ label, meter }: { label: string; meter: NonNullable<NowItem['meter']> }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-sm">
+      {label && <span className="text-muted">{label}</span>}
+      {meter.left && <span className="text-muted">{meter.left}</span>}
+      <span
+        role="meter"
+        aria-label={label || 'position'}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(meter.value * 100)}
+        aria-valuetext={[meter.left, meter.right].filter(Boolean).join(' of ') || undefined}
+        className="whitespace-pre"
+      >
+        <Bar cells={BAR_CELLS_SM} value={meter.value} className="sm:hidden" />
+        <Bar cells={BAR_CELLS} value={meter.value} className="hidden sm:inline" />
+      </span>
+      {meter.right && <span className="text-muted">{meter.right}</span>}
+    </p>
+  )
+}
+
+// Three little bars bouncing next to the "listening" title, while that slide is on screen.
+function Equaliser({ active }: { active: boolean }) {
+  return (
+    <span aria-hidden="true" className="ml-2 inline-flex h-3 items-end gap-0.5">
+      {[0, 180, 360].map((d) => (
+        <span
+          key={d}
+          className={`h-full w-1 origin-bottom bg-accent ${active ? 'motion-safe:animate-eq' : 'scale-y-50'}`}
+          style={{ animationDelay: `-${d}ms` }}
+        />
+      ))}
+    </span>
+  )
+}
+
+const buttonClass =
+  'cursor-pointer px-1 text-muted hover:bg-band hover:text-ink disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted'
+
+function Player({ player, index, active }: { player: NowPlayer; index: number; active: boolean }) {
+  const [i, setI] = useState(0)
+  const item = player.items[i]
+  const count = player.items.length
+  const step = (d: number) => setI((n) => (n + d + count) % count)
+
+  return (
+    <div
+      id={`now-${player.id}`}
+      role="group"
+      aria-roledescription="slide"
+      aria-label={`${player.label}, ${index + 1} of ${now.length}`}
+      inert={!active}
+      className="w-full shrink-0 snap-start px-4 pt-6 pb-4 sm:px-5"
+    >
+      {/* Box-drawn panel with its title set into the top border. */}
+      <div className="relative border border-line px-4 pt-6 pb-4 sm:px-5">
+        <h3 className="absolute -top-[0.8em] left-3 flex items-center bg-paper px-2 text-base font-normal">
+          <span aria-hidden="true" className="mr-2 text-accent">
+            {player.icon}
+          </span>
+          <span className="text-ink">{player.label}</span>
+          {player.id === 'listening' && <Equaliser active={active} />}
+        </h3>
+        <span aria-hidden="true" className="absolute -top-[0.8em] right-3 bg-paper px-2 text-sm leading-6 text-muted">
+          {pad(i + 1)}/{pad(count)}
+        </span>
+
+        {/* Keyed on the item so each change wipes in fresh, like a redraw. The live region
+            stays mounted around it so screen readers announce the new item. */}
+        <div aria-live="polite">
+        <div key={i} className="flex gap-4 motion-safe:animate-wipe sm:gap-5">
+          <Cover seed={item.title} />
+          <div className="min-w-0">
+            <p className="line-clamp-2 font-semibold leading-6 text-ink">{item.title}</p>
+            <p className="truncate text-muted">{item.subtitle}</p>
+            {item.detail && <p className="truncate text-sm text-muted">{item.detail}</p>}
+          </div>
+        </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {item.meter && <Meter label={player.meterLabel} meter={item.meter} />}
+          <div className="ml-auto flex items-center gap-2 text-sm">
+            <button type="button" className={buttonClass} onClick={() => step(-1)} disabled={count < 2}>
+              <span aria-hidden="true">[|◀]</span>
+              <span className="sr-only">Previous {player.label} item</span>
+            </button>
+            <button type="button" className={buttonClass} onClick={() => step(1)} disabled={count < 2}>
+              <span aria-hidden="true">[▶|]</span>
+              <span className="sr-only">Next {player.label} item</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function useClock() {
+  const fmt = () =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }).format(
+      new Date(),
+    )
+  const [time, setTime] = useState(fmt)
+  useEffect(() => {
+    const t = setInterval(() => setTime(fmt()), 15_000)
+    return () => clearInterval(t)
+  }, [])
+  return time
+}
+
+/**
+ * A terminal window holding one TUI "player" per slide (playing / listening / drinking).
+ * Swipe or scroll the track on touch; the tmux-style status bar switches slides everywhere.
+ */
+export default function NowPlayers() {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const time = useClock()
+
+  // Slide a tab click is scrolling to. While set, scroll events are ignored, so a jump from
+  // slide 0 to 2 doesn't briefly mark slide 1 active as it passes through it (which flickered
+  // the tabs and toggled `inert` on the slides).
+  const targetRef = useRef<number | null>(null)
+
+  const onScroll = () => {
+    const el = trackRef.current
+    if (!el) return
+    if (targetRef.current !== null) {
+      if (Math.abs(el.scrollLeft - targetRef.current * el.clientWidth) > 1) return
+      targetRef.current = null
+    }
+    setActive(Math.round(el.scrollLeft / el.clientWidth))
+  }
+
+  // If a swipe interrupts a tab-triggered scroll, the target is never reached; once scrolling
+  // settles, drop it and sync to wherever the track actually stopped.
+  const onScrollEnd = () => {
+    targetRef.current = null
+    onScroll()
+  }
+
+  const go = (n: number) => {
+    const el = trackRef.current
+    if (!el) return
+    targetRef.current = n
+    setActive(n)
+    el.scrollTo({ left: n * el.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label="What I'm into right now"
+      className="mt-10 overflow-hidden rounded-lg border border-line bg-paper font-mono text-base leading-7"
+    >
+      <div className="flex items-center gap-4 border-b border-line bg-band/40 px-4 py-2">
+        <span aria-hidden="true" className="flex gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="size-3 rounded-full border border-line" />
+          ))}
+        </span>
+        <span className="text-sm text-muted">~/now</span>
+      </div>
+
+      <div
+        ref={trackRef}
+        onScroll={onScroll}
+        onScrollEnd={onScrollEnd}
+        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {now.map((p, i) => (
+          <Player key={p.id} player={p} index={i} active={i === active} />
+        ))}
+      </div>
+
+      {/* tmux-style status line: session name, window list, clock. */}
+      <div className="flex items-center justify-between gap-4 bg-accent px-3 text-sm leading-7 text-paper">
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="hidden sm:inline">
+            [now]
+          </span>
+          <ul className="flex gap-1">
+            {now.map((p, i) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-controls={`now-${p.id}`}
+                  aria-current={i === active}
+                  onClick={() => go(i)}
+                  className={`cursor-pointer px-1.5 focus-visible:outline-paper ${
+                    i === active ? 'bg-paper text-accent' : 'hover:bg-paper/20'
+                  }`}
+                >
+                  {i}:
+                  {/* Phones get the icon only, so all three tabs and the clock fit on one line. */}
+                  <span aria-hidden="true" className="sm:hidden">
+                    {p.icon}
+                  </span>
+                  <span className="sr-only sm:not-sr-only">{p.label}</span>
+                  <span aria-hidden="true">{i === active ? '*' : ' '}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <span className="shrink-0 whitespace-nowrap" aria-label={`Belfast time ${time}`}>
+          <span aria-hidden="true" className="hidden sm:inline">
+            belfast{' '}
+          </span>
+          {time}
+        </span>
+      </div>
+    </section>
+  )
+}

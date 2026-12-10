@@ -48,10 +48,30 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
   --animate-blink: blink 1.1s step-end infinite;
+  --animate-eq: eq 0.9s ease-in-out infinite alternate;
+  --animate-wipe: wipe 0.35s ease-out;
 
   @keyframes blink {
     50% {
       opacity: 0;
+    }
+  }
+  /* Equaliser bars on the "listening" player. */
+  @keyframes eq {
+    0% {
+      transform: scaleY(0.25);
+    }
+    100% {
+      transform: scaleY(1);
+    }
+  }
+  /* Left-to-right redraw when a player steps to its next item. */
+  @keyframes wipe {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
     }
   }
 }

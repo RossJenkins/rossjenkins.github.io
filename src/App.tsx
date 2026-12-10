@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Avatar from './Avatar'
 import Frame, { columns } from './Frame'
 import Nav from './Nav'
+import NowPlayers from './NowPlayers'
 import { Reveal } from './reveal'
 import SkillsBlock from './SkillsBlock'
 import TypedHeading from './TypedHeading'
@@ -76,6 +77,7 @@ export default function App() {
               <p key={p}>{p}</p>
             ))}
           </div>
+          <NowPlayers />
         </Section>
 
         <Section id="experience" index={2} title="Experience" revealChildren={false}>

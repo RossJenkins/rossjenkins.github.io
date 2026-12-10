@@ -99,6 +99,60 @@ export const experience = [
   },
 ] as const satisfies Role[];
 
+// "Now" players under About me. Each player is one slide in the carousel and steps through its
+// items. `meter.value` is 0–1 and fills the bar; `left`/`right` are the labels either side of it.
+export type NowItem = {
+  title: string
+  subtitle: string
+  detail?: string
+  /** Omit to hide the meter for that item. */
+  meter?: { value: number; left?: string; right?: string }
+}
+
+export type NowPlayer = {
+  id: string
+  /** Shown in the panel's border and the status-bar tab. */
+  label: string
+  icon: string
+  meterLabel: string
+  items: NowItem[]
+}
+
+export const now: NowPlayer[] = [
+  {
+    id: 'playing',
+    label: 'playing',
+    icon: '▶',
+    meterLabel: 'progress',
+    items: [
+      { title: 'GTA VI', subtitle: 'Rockstar North', meter: { value: 0.7, right: '70%' } },
+      { title: 'Spider-Man: Remastered', subtitle: 'Insomniac Games', meter: { value: 0.6, right: '60%' } },
+      { title: 'Hades', subtitle: 'Supergiant Games', meter: { value: 0.8, right: '80%' } },
+    ],
+  },
+  {
+    id: 'listening',
+    label: 'listening',
+    icon: '♪',
+    meterLabel: '',
+    items: [
+      // No times either side: the bar is just a playhead, not a real track position.
+      { title: 'Mimesis', subtitle: 'Fontaines D.C.', detail: 'Dopamine Chamber · 2026', meter: { value: 0.35 } },
+      { title: 'Acquiesce', subtitle: 'Oasis', detail: "(What's the Story) Morning Glory? · 1995", meter: { value: 0.6 } },
+      { title: 'Comes and Goes', subtitle: 'KETTAMA', detail: 'Comes and Goes · 2026', meter: { value: 0.2 } },
+    ],
+  },
+  {
+    id: 'drinking',
+    label: 'drinking',
+    icon: '☕',
+    meterLabel: 'roast',
+    items: [
+      { title: 'Nyamyumba', subtitle: 'Halbstark', detail: 'Rwanda · Washed' },
+    ],
+  },
+];
+
 // Rendered as a TypeScript discriminated union. `kind` is the discriminant; `type` is the
 // interface name shown in the code block. Rule of thumb: frontend/backend are what ships in the
 // product; testing/tooling are what you build, test and design with.
