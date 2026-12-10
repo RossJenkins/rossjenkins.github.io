@@ -3,6 +3,8 @@ import { reducedMotion } from './motion'
 
 const START_DELAY = 450
 const CHAR_DELAY = 85
+// How long the cursor rests after the last character before it goes.
+const HOLD_DELAY = 600
 
 function Cursor({ hidden }: { hidden: boolean }) {
   return (
@@ -31,21 +33,25 @@ function Tail({ chars, count, cursor }: { chars: string[]; count: number; cursor
 }
 
 /**
- * Types `text` out one character at a time behind a cursor, which goes once the text is done.
+ * Types `text` out one character at a time behind a cursor, which rests briefly at the end of
+ * the text and then goes (without blinking, so it doesn't read as an input waiting for text).
  * Screen readers get the full text immediately; reduced-motion users get the finished text and
  * never see a cursor.
  */
 export default function TypedHeading({ text, className = '' }: { text: string; className?: string }) {
   // Array.from splits by code point, so emoji aren't cut in half mid-type.
   const chars = useMemo(() => Array.from(text), [text])
-  const [count, setCount] = useState(() => (reducedMotion() ? chars.length : 0))
-  const done = count >= chars.length
+  // One step per character, plus a last step that removes the cursor once it has rested.
+  const end = chars.length + 1
+  const [step, setStep] = useState(() => (reducedMotion() ? end : 0))
+  const typed = Math.min(step, chars.length)
 
   useEffect(() => {
-    if (done) return
-    const t = setTimeout(() => setCount((c) => c + 1), count === 0 ? START_DELAY : CHAR_DELAY)
+    if (step >= end) return
+    const delay = step === 0 ? START_DELAY : step === chars.length ? HOLD_DELAY : CHAR_DELAY
+    const t = setTimeout(() => setStep((c) => c + 1), delay)
     return () => clearTimeout(t)
-  }, [count, done])
+  }, [step, end, chars.length])
 
   return (
     <h1 className={`grid ${className}`}>
@@ -55,7 +61,7 @@ export default function TypedHeading({ text, className = '' }: { text: string; c
         <Tail chars={chars} count={chars.length} cursor={false} />
       </span>
       <span aria-hidden="true" className="col-start-1 row-start-1">
-        <Tail chars={chars} count={count} cursor={!done} />
+        <Tail chars={chars} count={typed} cursor={step < end} />
       </span>
     </h1>
   )
