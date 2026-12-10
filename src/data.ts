@@ -107,6 +107,8 @@ export type NowItem = {
   detail?: string
   /** Slug of a pixelated cover in src/covers.ts (see scripts/build-covers.mjs). Omit for a generated pattern. */
   cover?: string
+  /** Short tags shown on the player's bottom row, e.g. tasting notes for a coffee. */
+  notes?: string[]
   /** Omit to hide the meter for that item. */
   meter?: { value: number; left?: string; right?: string }
 }
@@ -150,7 +152,13 @@ export const now: NowPlayer[] = [
     icon: '☕',
     meterLabel: 'roast',
     items: [
-      { title: 'Nyamyumba', subtitle: 'Halbstark', detail: 'Rwanda · Washed' },
+      {
+        title: 'Nyamyumba',
+        subtitle: 'Halbstark',
+        detail: 'Rwanda · Washed',
+        // Placeholder notes typical of a light-medium washed Rwandan; swap for the bag's own.
+        notes: ['redcurrant', 'black tea', 'orange'],
+      },
     ],
   },
 ];

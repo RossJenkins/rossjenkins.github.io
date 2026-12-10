@@ -176,6 +176,12 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           {item.meter && <Meter label={player.meterLabel} meter={item.meter} />}
+          {item.notes && item.notes.length > 0 && (
+            <p className="text-sm">
+              <span className="text-muted">tasting notes:</span>
+              <span className="sr-only">:</span> {item.notes.join(' · ')}
+            </p>
+          )}
           <div className="ml-auto flex items-center gap-2 text-sm">
             <button type="button" className={buttonClass} onClick={() => step(-1)} disabled={count < 2}>
               <span aria-hidden="true">[|◀]</span>
