@@ -6,33 +6,36 @@ const CHAR_DELAY = 85
 const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function Cursor({ blinking }: { blinking: boolean }) {
+function Cursor({ hidden }: { hidden: boolean }) {
   return (
     <span
       aria-hidden="true"
       className={`ml-[0.08em] inline-block h-[0.95em] w-[0.14em] translate-y-[0.12em] bg-accent ${
-        blinking ? 'motion-safe:animate-blink' : ''
+        hidden ? 'invisible' : ''
       }`}
     />
   )
 }
 
 // Glues the cursor to the last typed character so it never wraps onto a line by itself.
-function Tail({ chars, count, blinking }: { chars: string[]; count: number; blinking: boolean }) {
+// The cursor is hidden rather than removed once typing ends, so the line it sits on can't
+// rewrap and shift the layout.
+function Tail({ chars, count, cursor }: { chars: string[]; count: number; cursor: boolean }) {
   return (
     <>
       {chars.slice(0, Math.max(count - 1, 0)).join('')}
       <span className="whitespace-nowrap">
         {count > 0 && chars[count - 1]}
-        <Cursor blinking={blinking} />
+        <Cursor hidden={!cursor} />
       </span>
     </>
   )
 }
 
 /**
- * Types `text` out one character at a time, then leaves a blinking cursor at the end.
- * Screen readers get the full text immediately; reduced-motion users skip the animation.
+ * Types `text` out one character at a time behind a cursor, which goes once the text is done.
+ * Screen readers get the full text immediately; reduced-motion users get the finished text and
+ * never see a cursor.
  */
 export default function TypedHeading({ text, className = '' }: { text: string; className?: string }) {
   // Array.from splits by code point, so emoji aren't cut in half mid-type.
@@ -51,10 +54,10 @@ export default function TypedHeading({ text, className = '' }: { text: string; c
       <span className="sr-only">{text}</span>
       {/* Invisible full copy reserves the final size, so nothing below shifts while typing. */}
       <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-        <Tail chars={chars} count={chars.length} blinking={false} />
+        <Tail chars={chars} count={chars.length} cursor={false} />
       </span>
       <span aria-hidden="true" className="col-start-1 row-start-1">
-        <Tail chars={chars} count={count} blinking={done} />
+        <Tail chars={chars} count={count} cursor={!done} />
       </span>
     </h1>
   )
