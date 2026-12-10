@@ -126,7 +126,7 @@ export const now: NowPlayer[] = [
   {
     id: 'playing',
     label: 'playing',
-    icon: '▶️',
+    icon: '🎮',
     meterLabel: 'progress',
     items: [
       { title: 'GTA VI', subtitle: 'Rockstar North', meter: { value: 0.7, right: '70%' } },
