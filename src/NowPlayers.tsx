@@ -172,8 +172,10 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
   // the end that way counts as their action and gets announced, like a skip.
   const seeked = useRef(false)
 
+  // Reduced-motion visitors get a still playhead (and so no automatic track changes): a bar
+  // that creeps along by itself is ongoing motion. They can still scrub and skip.
   useEffect(() => {
-    if (!length || scrubbing) return
+    if (!length || scrubbing || reducedMotion()) return
     const t = setInterval(() => {
       seeked.current = false
       setElapsed((e) => e + 1)
