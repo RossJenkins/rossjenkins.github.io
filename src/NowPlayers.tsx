@@ -135,11 +135,46 @@ function Equaliser({ active }: { active: boolean }) {
 const buttonClass =
   'cursor-pointer px-1 text-muted hover:bg-band hover:text-ink disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted'
 
+const toSeconds = (t: string) => {
+  const [m, sec] = t.split(':').map(Number)
+  return m * 60 + sec
+}
+const toTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
 function Player({ player, index, active }: { player: NowPlayer; index: number; active: boolean }) {
   const [i, setI] = useState(0)
   const item = player.items[i]
   const count = player.items.length
-  const step = (d: number) => setI((n) => (n + d + count) % count)
+  const length = item.duration ? toSeconds(item.duration) : 0
+
+  // Playhead for items with a duration. The first track starts at a random point, as if it was
+  // already playing when you arrived; later tracks start from 0:00.
+  const [elapsed, setElapsed] = useState(() => (length ? Math.floor(Math.random() * length) : 0))
+  // Only announce changes the visitor made: an automatic "next track" every few minutes would
+  // interrupt a screen reader user who's elsewhere on the page.
+  const [announce, setAnnounce] = useState(false)
+
+  const go = (d: number, byUser: boolean) => {
+    setI((n) => (n + d + count) % count)
+    setElapsed(0)
+    setAnnounce(byUser)
+  }
+  const step = (d: number) => go(d, true)
+
+  useEffect(() => {
+    if (!length) return
+    const t = setInterval(() => setElapsed((e) => e + 1), 1000)
+    return () => clearInterval(t)
+  }, [i, length])
+
+  // When the track ends, move on to the next one (looping round), like a playlist.
+  useEffect(() => {
+    if (length && elapsed >= length) go(1, false)
+  })
+
+  const meter = length
+    ? { value: Math.min(elapsed, length) / length, left: toTime(Math.min(elapsed, length)), right: item.duration }
+    : item.meter
 
   return (
     <div
@@ -165,7 +200,7 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
 
         {/* Keyed on the item so each change wipes in fresh, like a redraw. The live region
             stays mounted around it so screen readers announce the new item. */}
-        <div aria-live="polite">
+        <div aria-live={announce ? 'polite' : 'off'}>
         <div key={i} className="flex gap-4 motion-safe:animate-wipe sm:gap-5">
           <Cover item={item} />
           <div className="min-w-0">
@@ -177,11 +212,10 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          {item.meter && <Meter label={player.meterLabel} meter={item.meter} />}
+          {meter && <Meter label={player.meterLabel} meter={meter} />}
           {item.notes && item.notes.length > 0 && (
             <p className="text-sm">
-              <span className="text-muted">tasting notes:</span>
-              <span className="sr-only">:</span> {item.notes.join(' · ')}
+              <span className="text-muted">tasting notes:</span> {item.notes.join(' · ')}
             </p>
           )}
           <div className="ml-auto flex items-center gap-2 text-sm">

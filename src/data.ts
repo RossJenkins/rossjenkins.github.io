@@ -111,6 +111,11 @@ export type NowItem = {
   notes?: string[]
   /** Omit to hide the meter for that item. */
   meter?: { value: number; left?: string; right?: string }
+  /**
+   * Track length as 'm:ss'. When set, the meter becomes a live playhead: it starts somewhere
+   * random on page load, ticks up each second, and moves to the next item when it ends.
+   */
+  duration?: string
 }
 
 export type NowPlayer = {
@@ -140,10 +145,9 @@ export const now: NowPlayer[] = [
     icon: '🎧',
     meterLabel: '',
     items: [
-      // No times either side: the bar is just a playhead, not a real track position.
-      { title: 'Mimesis', cover: 'mimesis', subtitle: 'Fontaines D.C.', detail: 'Dopamine Chamber · 2026', meter: { value: 0.35 } },
-      { title: 'Acquiesce', cover: 'acquiesce', subtitle: 'Oasis', detail: "(What's the Story) Morning Glory? · 1995", meter: { value: 0.6 } },
-      { title: 'Comes and Goes', cover: 'comes-and-goes', subtitle: 'KETTAMA', detail: 'Comes and Goes · 2026', meter: { value: 0.2 } },
+      { title: 'Mimesis', cover: 'mimesis', subtitle: 'Fontaines D.C.', detail: 'Dopamine Chamber · 2026', duration: '3:51' },
+      { title: 'Acquiesce', cover: 'acquiesce', subtitle: 'Oasis', detail: "(What's the Story) Morning Glory? · 1995", duration: '4:27' },
+      { title: 'Comes and Goes', cover: 'comes-and-goes', subtitle: 'KETTAMA', detail: 'Comes and Goes · 2026', duration: '4:22' },
     ],
   },
   {
