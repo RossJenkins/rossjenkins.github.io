@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { COVER_LEVELS, covers } from './covers'
 import { now, type NowItem, type NowPlayer } from './data'
 
-// The bar is shorter on phones so the times/labels either side stay on one line.
+// The bar is shorter in a narrow carousel so the times/labels either side stay on one line.
+// Breakpoints here are container queries (@md, @xl) on the carousel's own width, not the
+// viewport's: the About column is narrower at the md breakpoint than just below it.
 const BAR_CELLS = 16
 const BAR_CELLS_SM = 10
 // Items without a real cover (see scripts/build-covers.mjs) get a generated pattern this size.
@@ -107,8 +109,8 @@ function Meter({ label, meter }: { label: string; meter: NonNullable<NowItem['me
         aria-valuetext={[meter.left, meter.right].filter(Boolean).join(' of ') || undefined}
         className="whitespace-pre"
       >
-        <Bar cells={BAR_CELLS_SM} value={meter.value} className="sm:hidden" />
-        <Bar cells={BAR_CELLS} value={meter.value} className="hidden sm:inline" />
+        <Bar cells={BAR_CELLS_SM} value={meter.value} className="@md:hidden" />
+        <Bar cells={BAR_CELLS} value={meter.value} className="hidden @md:inline" />
       </span>
       {meter.right && <span className="text-muted">{meter.right}</span>}
     </p>
@@ -254,7 +256,7 @@ export default function NowPlayers() {
     <section
       aria-roledescription="carousel"
       aria-label="What I'm into right now"
-      className="mt-10 overflow-hidden rounded-lg border border-line bg-paper font-mono text-base leading-7"
+      className="@container mt-10 overflow-hidden rounded-lg border border-line bg-paper font-mono text-base leading-7"
     >
       <div className="flex items-center gap-4 border-b border-line bg-band/40 px-4 py-2">
         <span aria-hidden="true" className="flex gap-1.5">
@@ -279,7 +281,7 @@ export default function NowPlayers() {
       {/* tmux-style status line: session name, window list, clock. */}
       <div className="flex items-center justify-between gap-4 bg-accent px-3 text-sm leading-7 text-paper">
         <div className="flex min-w-0 items-center gap-3">
-          <span aria-hidden="true" className="hidden sm:inline">
+          <span aria-hidden="true" className="hidden @xl:inline">
             [now]
           </span>
           <ul className="flex gap-1">
@@ -295,11 +297,11 @@ export default function NowPlayers() {
                   }`}
                 >
                   {i}:
-                  {/* Phones get the icon only, so all three tabs and the clock fit on one line. */}
-                  <span aria-hidden="true" className="sm:hidden">
+                  {/* A narrow carousel gets the icon only, so all three tabs and the clock fit on one line. */}
+                  <span aria-hidden="true" className="@md:hidden">
                     {p.icon}
                   </span>
-                  <span className="sr-only sm:not-sr-only">{p.label}</span>
+                  <span className="sr-only @md:not-sr-only">{p.label}</span>
                   <span aria-hidden="true">{i === active ? '*' : ' '}</span>
                 </button>
               </li>
@@ -307,7 +309,7 @@ export default function NowPlayers() {
           </ul>
         </div>
         <span className="shrink-0 whitespace-nowrap" aria-label={`Belfast time ${time}`}>
-          <span aria-hidden="true" className="hidden sm:inline">
+          <span aria-hidden="true" className="hidden @xl:inline">
             belfast{' '}
           </span>
           {time}
