@@ -87,30 +87,73 @@ function Bar({ cells, value, className }: { cells: number; value: number; classN
   const filled = Math.round(Math.min(1, Math.max(0, value)) * cells)
   return (
     <span aria-hidden="true" className={className}>
-      <span className="text-muted">[</span>
       <span className="text-accent">{'█'.repeat(filled)}</span>
       <span className="text-line">{'░'.repeat(cells - filled)}</span>
-      <span className="text-muted">]</span>
     </span>
   )
 }
 
-function Meter({ label, meter }: { label: string; meter: NonNullable<NowItem['meter']> }) {
+/** Makes a meter scrubbable: the bar becomes a slider over 0..max (in seconds). */
+type Seek = {
+  max: number
+  value: number
+  label: string
+  valueText: string
+  onChange: (value: number) => void
+  /** True while the pointer is down on the bar, so the playhead can pause during a drag. */
+  onScrub: (scrubbing: boolean) => void
+}
+
+function Meter({ label, meter, seek }: { label: string; meter: NonNullable<NowItem['meter']>; seek?: Seek }) {
+  const valueText = [meter.left, meter.right].filter(Boolean).join(' of ') || undefined
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-sm">
       {label && <span className="text-muted">{label}</span>}
       {meter.left && <span className="text-muted">{meter.left}</span>}
       <span
-        role="meter"
-        aria-label={label || 'position'}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(meter.value * 100)}
-        aria-valuetext={[meter.left, meter.right].filter(Boolean).join(' of ') || undefined}
+        {...(seek
+          ? {}
+          : {
+              role: 'meter',
+              'aria-label': label || 'position',
+              'aria-valuemin': 0,
+              'aria-valuemax': 100,
+              'aria-valuenow': Math.round(meter.value * 100),
+              'aria-valuetext': valueText,
+            })}
         className="whitespace-pre"
       >
-        <Bar cells={BAR_CELLS_SM} value={meter.value} className="@md:hidden" />
-        <Bar cells={BAR_CELLS} value={meter.value} className="hidden @md:inline" />
+        <span aria-hidden="true" className="text-muted">
+          [
+        </span>
+        {/* The cells, with an invisible native range input stretched over them when scrubbable:
+            it brings click, drag, touch and keyboard (arrows, Home/End) for free. */}
+        <span className="relative mx-1 inline-block rounded-xs outline-offset-1 outline-muted has-[:focus-visible]:outline-2">
+          <Bar cells={BAR_CELLS_SM} value={meter.value} className="@md:hidden" />
+          <Bar cells={BAR_CELLS} value={meter.value} className="hidden @md:inline" />
+          {seek && (
+            <input
+              type="range"
+              min={0}
+              max={seek.max}
+              step={1}
+              value={seek.value}
+              aria-label={seek.label}
+              aria-valuetext={seek.valueText}
+              onChange={(e) => seek.onChange(Number(e.target.value))}
+              onPointerDown={() => seek.onScrub(true)}
+              onPointerUp={() => seek.onScrub(false)}
+              onPointerCancel={() => seek.onScrub(false)}
+              onBlur={() => seek.onScrub(false)}
+              // A 1px thumb so the value maps linearly onto the full width of the cells;
+              // touch-none stops the carousel swiping while you scrub on a touch screen.
+              className="absolute inset-0 h-full w-full cursor-pointer touch-none appearance-none opacity-0 [&::-moz-range-thumb]:h-full [&::-moz-range-thumb]:w-px [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:h-full [&::-webkit-slider-thumb]:w-px [&::-webkit-slider-thumb]:appearance-none"
+            />
+          )}
+        </span>
+        <span aria-hidden="true" className="text-muted">
+          ]
+        </span>
       </span>
       {meter.right && <span className="text-muted">{meter.right}</span>}
     </p>
@@ -161,15 +204,20 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
   }
   const step = (d: number) => go(d, true)
 
+  // Paused while the visitor drags the playhead, so it doesn't creep away from under them.
+  const scrubbing = useRef(false)
+
   useEffect(() => {
     if (!length) return
-    const t = setInterval(() => setElapsed((e) => e + 1), 1000)
+    const t = setInterval(() => {
+      if (!scrubbing.current) setElapsed((e) => e + 1)
+    }, 1000)
     return () => clearInterval(t)
   }, [i, length])
 
   // When the track ends, move on to the next one (looping round), like a playlist.
   useEffect(() => {
-    if (length && elapsed >= length) go(1, false)
+    if (length && elapsed >= length && !scrubbing.current) go(1, false)
   })
 
   const meter = length
@@ -212,7 +260,26 @@ function Player({ player, index, active }: { player: NowPlayer; index: number; a
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          {meter && <Meter label={player.meterLabel} meter={meter} />}
+          {meter && (
+            <Meter
+              label={player.meterLabel}
+              meter={meter}
+              seek={
+                length
+                  ? {
+                      max: length,
+                      value: Math.min(elapsed, length),
+                      label: `${item.title} playback position`,
+                      valueText: `${toTime(Math.min(elapsed, length))} of ${item.duration}`,
+                      onChange: setElapsed,
+                      onScrub: (on) => {
+                        scrubbing.current = on
+                      },
+                    }
+                  : undefined
+              }
+            />
+          )}
           {item.notes && item.notes.length > 0 && (
             <p className="text-sm">
               <span className="text-muted">tasting notes:</span> {item.notes.join(' · ')}
