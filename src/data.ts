@@ -126,7 +126,7 @@ export const now: NowPlayer[] = [
   {
     id: 'playing',
     label: 'playing',
-    icon: '▶',
+    icon: '▶️',
     meterLabel: 'progress',
     items: [
       { title: 'GTA VI', subtitle: 'Rockstar North', meter: { value: 0.7, right: '70%' } },
@@ -137,7 +137,7 @@ export const now: NowPlayer[] = [
   {
     id: 'listening',
     label: 'listening',
-    icon: '♪',
+    icon: '🎧',
     meterLabel: '',
     items: [
       // No times either side: the bar is just a playhead, not a real track position.
@@ -149,7 +149,7 @@ export const now: NowPlayer[] = [
   {
     id: 'drinking',
     label: 'drinking',
-    icon: '☕',
+    icon: '☕️',
     meterLabel: 'roast',
     items: [
       {
